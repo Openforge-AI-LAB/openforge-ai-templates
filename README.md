@@ -14,8 +14,8 @@ Import any `.n8n.json` file directly into **n8n** (`Workflows → Import from Fi
 
 | # | Workflow | What It Replaces | Highlights | Download |
 | :--- | :--- | :--- | :--- | :--- |
-| **01** | **7-Day AI Content Factory** | \$49/mo AI repurposing tools | 1 URL or transcript → X Thread + LinkedIn + Newsletter + 60s Video Script + 5-Slide Carousel + 7-Day Notion CSV; built-in Web Form with instant browser download | [content-factory-pro.n8n.json](./workflows/02-7day-ai-content-factory/content-factory-pro.n8n.json) |
-| **02** | **Local AI Daily Tech Digest** | Paid curated tech newsletters | Pulls top Hacker News stories every 24h → summarizes privately via local Ollama (`qwen2.5:3b` / `llama3.2`) → outputs clean Markdown + optional webhook push | [local-ai-daily-digest.n8n.json](./workflows/01-local-ai-daily-digest/local-ai-daily-digest.n8n.json) |
+| **01** | **Local AI Daily Tech Digest** | Paid curated tech newsletters | Pulls top Hacker News stories every 24h → summarizes privately via local Ollama (`qwen2.5:3b`) or OpenAI-compatible API → outputs clean Markdown + optional Discord/Slack webhook push | [local-ai-daily-digest.n8n.json](./workflows/01-local-ai-daily-digest/local-ai-daily-digest.n8n.json) |
+| **02** | **7-Day AI Content Factory** | \$49/mo AI repurposing tools | 1 URL or transcript → X Thread + LinkedIn + Newsletter + 60s Video Script + 5-Slide Carousel + 7-Day Notion CSV; built-in Web Form with instant browser download | [content-factory-pro.n8n.json](./workflows/02-7day-ai-content-factory/content-factory-pro.n8n.json) |
 
 ---
 

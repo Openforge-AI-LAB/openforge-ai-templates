@@ -1,11 +1,11 @@
 {
-  "name": "Local AI Daily Tech Digest v2 (Markdown + Phone Push)",
+  "name": "Local AI Daily Tech Digest v2 (Ollama or OpenAI + Discord/Slack)",
   "nodes": [
     {
       "parameters": {
-        "content": "## Zero-Cost Local AI Daily Tech Digest (Ollama)\n\n**What this workflow does:**\n1. Fetches Top 5 trending stories from Hacker News official RSS (`news.ycombinator.com/rss`).\n2. Summarizes them privately via **Ollama (`qwen2.5:3b`)** — 100% free, zero API cost.\n3. Exports a clean Markdown briefing (optional local save or Webhook/Discord/Slack push).\n\n*Part of OpenForge AI Free Templates — search `openforge-ai-templates` on GitHub*",
+        "content": "## Zero-Cost Local AI Daily Tech Digest\n\n**What this workflow does:**\n1. Fetches Top 5 trending stories from Hacker News official RSS (`news.ycombinator.com/rss`).\n2. Summarizes them via **local Ollama (`qwen2.5:3b`)** by default — or swap to OpenAI/Gemini/DeepSeek inside **Node `0. AI & Output Config`**.\n3. Exports a clean Markdown briefing (optional local save or Discord/Slack webhook push).\n\n*Part of OpenForge AI Free Templates — search `openforge-ai-templates` on GitHub*",
         "height": 240,
-        "width": 540,
+        "width": 560,
         "color": 4
       },
       "id": "sticky-guide-01",
@@ -13,23 +13,23 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
+        140,
         40
       ]
     },
     {
       "parameters": {
-        "content": "## Optional Push Notifications\n\nThe push nodes are disabled by default so your first test runs 100% green.\n- Replace the placeholder webhook URL with your Discord, Slack, Feishu, or Bark endpoint.\n- Select the node and press `D` to enable.",
-        "height": 230,
+        "content": "## Optional Push Notifications\n\nThe Discord and Slack webhook nodes are disabled by default so your first test runs 100% green.\n- Paste your Discord or Slack incoming webhook URL.\n- Select the node and press `D` to enable.",
+        "height": 210,
         "width": 460,
         "color": 5
       },
       "id": "sticky-push-02",
-      "name": "Phone Push Setup Guide",
+      "name": "Webhook Push Setup Guide",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1580,
+        1800,
         540
       ]
     },
@@ -40,7 +40,7 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        200,
+        160,
         360
       ]
     },
@@ -60,8 +60,43 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        200,
+        160,
         540
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-url",
+              "name": "ai_api_url",
+              "value": "http://127.0.0.1:11434/v1/chat/completions",
+              "type": "string"
+            },
+            {
+              "id": "cfg-model",
+              "name": "ai_model",
+              "value": "qwen2.5:3b",
+              "type": "string"
+            },
+            {
+              "id": "cfg-key",
+              "name": "ai_api_key",
+              "value": "ollama",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cfg-ai-00",
+      "name": "0. AI & Output Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        440
       ]
     },
     {
@@ -73,7 +108,7 @@
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.1,
       "position": [
-        440,
+        640,
         440
       ]
     },
@@ -86,41 +121,50 @@
       "type": "n8n-nodes-base.limit",
       "typeVersion": 1,
       "position": [
-        660,
+        860,
         440
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const items = $input.all();\nconst list = items.map((item, idx) => {\n  const d = item.json;\n  const title = d.title || 'Untitled';\n  const link = d.link || '';\n  const date = d.pubDate || d.isoDate || '';\n  const snippet = (d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').slice(0, 240);\n  return `${idx + 1}. Title: ${title}\\n   Link: ${link}\\n   Date: ${date}\\n   Snippet: ${snippet}`;\n}).join('\\n\\n');\n\nconst prompt = `You are a sharp tech analyst. Summarize the following 5 trending stories into a clean Markdown Daily Digest.\\n\\nRequirements:\\n1. Start with a short title including today's date.\\n2. For each item, write: **Headline**, a 1-sentence plain-English takeaway, and the original link.\\n3. End with a section called \"Content / Side-Project Angle\" suggesting 1 practical video or tool idea inspired by today's news.\\n\\nStories:\\n${list}`;\n\nreturn [{\n  json: {\n    item_count: items.length,\n    generated_at: new Date().toISOString(),\n    prompt,\n    raw_items_preview: list\n  }\n}];"
+        "jsCode": "const cfg = $('0. AI & Output Config').first().json;\nconst items = $input.all();\nconst list = items.map((item, idx) => {\n  const d = item.json;\n  const title = d.title || 'Untitled';\n  const link = d.link || '';\n  const date = d.pubDate || d.isoDate || '';\n  const snippet = (d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').slice(0, 240);\n  return `${idx + 1}. Title: ${title}\\n   Link: ${link}\\n   Date: ${date}\\n   Snippet: ${snippet}`;\n}).join('\\n\\n');\n\nconst prompt = `You are a sharp tech analyst. Summarize the following 5 trending stories into a clean Markdown Daily Digest.\\n\\nRequirements:\\n1. Start with a short title including today's date.\\n2. For each item, write: **Headline**, a 1-sentence plain-English takeaway, and the original link.\\n3. End with a section called \"Content / Side-Project Angle\" suggesting 1 practical video or tool idea inspired by today's news.\\n\\nStories:\\n${list}`;\n\nreturn [{\n  json: {\n    ai_api_url: cfg.ai_api_url,\n    ai_model: cfg.ai_model,\n    ai_api_key: cfg.ai_api_key,\n    item_count: items.length,\n    generated_at: new Date().toISOString(),\n    prompt,\n    raw_items_preview: list\n  }\n}];"
       },
       "id": "code-format-01",
       "name": "Build AI Prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
+        1080,
         440
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:11434/api/chat",
+        "url": "={{ $json.ai_api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($json.ai_api_key || 'ollama') }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:3b', stream: false, messages: [ { role: 'system', content: 'You output concise, well-formatted Markdown briefings.' }, { role: 'user', content: $json.prompt } ] }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: $json.ai_model, stream: false, messages: [ { role: 'system', content: 'You output concise, well-formatted Markdown briefings.' }, { role: 'user', content: $json.prompt } ] }) }}",
         "options": {
           "timeout": 120000
         }
       },
-      "id": "http-ollama-01",
-      "name": "Local AI Summarize (Ollama)",
+      "id": "http-llm-01",
+      "name": "AI Summarize (Ollama / OpenAI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
+        1320,
         440
       ]
     },
@@ -131,19 +175,19 @@
             {
               "id": "out-digest",
               "name": "digest_markdown",
-              "value": "={{ $json.message?.content || 'No response from Ollama' }}",
+              "value": "={{ $json.choices?.[0]?.message?.content || $json.message?.content || 'No response from AI model' }}",
               "type": "string"
             },
             {
               "id": "out-model",
               "name": "model_used",
-              "value": "={{ $json.model || 'qwen2.5:3b' }}",
+              "value": "={{ $json.model || $('0. AI & Output Config').first().json.ai_model }}",
               "type": "string"
             },
             {
               "id": "out-time",
               "name": "created_at",
-              "value": "={{ $json.created_at || $now.toISO() }}",
+              "value": "={{ $now.toISO() }}",
               "type": "string"
             }
           ]
@@ -155,7 +199,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1360,
+        1560,
         440
       ]
     },
@@ -174,7 +218,7 @@
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
       "position": [
-        1620,
+        1820,
         240
       ]
     },
@@ -190,7 +234,7 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        1860,
+        2060,
         240
       ],
       "disabled": true
@@ -198,18 +242,18 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://open.feishu.cn/open-apis/bot/v2/hook/PASTE_YOUR_HOOK_ID_HERE",
+        "url": "https://discord.com/api/webhooks/PASTE_WEBHOOK_ID/PASTE_TOKEN",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ msg_type: 'text', content: { text: '📰 Local AI Daily Tech Digest (' + $now.format('yyyy-MM-dd') + ')\\n\\n' + $json.digest_markdown } }) }}",
+        "jsonBody": "={{ JSON.stringify({ content: ('**Daily AI Tech Digest (' + $now.format('yyyy-MM-dd') + ')**\\n\\n' + $json.digest_markdown).slice(0, 1950) }) }}",
         "options": {}
       },
-      "id": "push-feishu-01",
-      "name": "Push to Feishu Bot (Webhook)",
+      "id": "push-discord-01",
+      "name": "Push to Discord (Webhook)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1620,
+        1820,
         420
       ],
       "disabled": true
@@ -217,18 +261,18 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.day.app/PASTE_YOUR_BARK_KEY",
+        "url": "https://hooks.slack.com/services/PASTE_YOUR_SLACK_WEBHOOK",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ title: '📰 AI Daily Tech Digest', body: $json.digest_markdown.slice(0, 1200), group: 'n8n-digest' }) }}",
+        "jsonBody": "={{ JSON.stringify({ text: ('*Daily AI Tech Digest (' + $now.format('yyyy-MM-dd') + ')*\\n\\n' + $json.digest_markdown).slice(0, 2900) }) }}",
         "options": {}
       },
-      "id": "push-bark-01",
-      "name": "Push to Bark (iPhone)",
+      "id": "push-slack-01",
+      "name": "Push to Slack (Webhook)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1860,
+        2060,
         420
       ],
       "disabled": true
@@ -239,7 +283,7 @@
       "main": [
         [
           {
-            "node": "Fetch Tech News (RSS)",
+            "node": "0. AI & Output Config",
             "type": "main",
             "index": 0
           }
@@ -247,6 +291,17 @@
       ]
     },
     "Daily Schedule (Every 24h)": {
+      "main": [
+        [
+          {
+            "node": "0. AI & Output Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "0. AI & Output Config": {
       "main": [
         [
           {
@@ -283,14 +338,14 @@
       "main": [
         [
           {
-            "node": "Local AI Summarize (Ollama)",
+            "node": "AI Summarize (Ollama / OpenAI)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Local AI Summarize (Ollama)": {
+    "AI Summarize (Ollama / OpenAI)": {
       "main": [
         [
           {
@@ -310,12 +365,12 @@
             "index": 0
           },
           {
-            "node": "Push to Feishu Bot (Webhook)",
+            "node": "Push to Discord (Webhook)",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Push to Bark (iPhone)",
+            "node": "Push to Slack (Webhook)",
             "type": "main",
             "index": 0
           }
