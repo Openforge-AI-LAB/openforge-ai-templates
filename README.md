@@ -16,6 +16,7 @@ Import any `.n8n.json` file directly into **n8n** (`Workflows → Import from Fi
 | :--- | :--- | :--- | :--- | :--- |
 | **01** | **Local AI Daily Tech Digest** | Paid curated tech newsletters | Pulls top Hacker News stories every 24h → summarizes privately via local Ollama (`qwen2.5:3b`) or OpenAI-compatible API → outputs clean Markdown + optional Discord/Slack webhook push | [local-ai-daily-digest.n8n.json](./workflows/01-local-ai-daily-digest/local-ai-daily-digest.n8n.json) |
 | **02** | **7-Day AI Content Factory** | \$49/mo AI repurposing tools | 1 URL or transcript → X Thread + LinkedIn + Newsletter + 60s Video Script + 5-Slide Carousel + 7-Day Notion CSV; built-in Web Form with instant browser download | [content-factory-pro.n8n.json](./workflows/02-7day-ai-content-factory/content-factory-pro.n8n.json) |
+| **03** | **Ollama + Open WebUI Webhook Bridge** | Paid AI API wrappers & gateways | Turns local Ollama or Open WebUI into a plug-and-play webhook API with private context injection, latency tracking & optional Discord logging | [ollama-openwebui-bridge.n8n.json](./workflows/03-ollama-openwebui-bridge/ollama-openwebui-bridge.n8n.json) |
 
 ---
 
@@ -25,6 +26,7 @@ Import any `.n8n.json` file directly into **n8n** (`Workflows → Import from Fi
 | :--- | :--- | :--- | :--- |
 | **EP 01** | **3 Free Open-Source Tools That Replace \$100/mo SaaS** | [n8n](https://github.com/n8n-io/n8n) · [Ollama](https://github.com/ollama/ollama) · [Stirling-PDF](https://github.com/Stirling-Tools/Stirling-PDF) | [View EP 01 Stack](./episodes/ep01-replace-100-saas.md) |
 | **EP 02** | **5 Free Open-Source Apps That Replace \$120/mo Subscriptions** | [AppFlowy](https://github.com/AppFlowy-IO/AppFlowy) · [Excalidraw](https://github.com/excalidraw/excalidraw) · [Penpot](https://github.com/penpot/penpot) · [Plane](https://github.com/makeplane/plane) · [Immich](https://github.com/immich-app/immich) | [View EP 02 Stack](./episodes/ep02-replace-120-workspace.md) |
+| **EP 03** | **3 Free Local AI Tools That Replace \$99/mo Subscriptions** | [Open WebUI](https://github.com/open-webui/open-webui) · [Browser-Use](https://github.com/browser-use/browser-use) · [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) | [View EP 03 Stack](./episodes/ep03-local-ai-stack.md) |
 
 ---
 

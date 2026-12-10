@@ -1,0 +1,308 @@
+{
+  "name": "Ollama + Open WebUI Webhook Bridge (Local AI API Gateway)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Ollama + Open WebUI Webhook Bridge\n\n**What this workflow does:**\n1. Exposes a clean webhook endpoint (`POST /webhook/openforge-local-ai`) or runs via the Manual Test trigger.\n2. Routes prompts + optional private context to **Open WebUI** (`http://127.0.0.1:3000/api/chat/completions`) or directly to **local Ollama** (`http://127.0.0.1:11434/v1/chat/completions`) — configurable in one place inside **Node `0. AI & Output Config`**.\n3. Returns a structured JSON answer immediately and supports optional Discord/Slack logging.\n\n*Part of OpenForge AI Free Templates — search `openforge-ai-templates` on GitHub*",
+        "height": 260,
+        "width": 580,
+        "color": 4
+      },
+      "id": "sticky-bridge-01",
+      "name": "Quick Start Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Switch Between Ollama, Open WebUI & Cloud APIs\n\nEdit **Node `0. AI & Output Config`**:\n- **Local Ollama (default)**: `http://127.0.0.1:11434/v1/chat/completions` (`ai_api_key`: `ollama`)\n- **Open WebUI API**: `http://127.0.0.1:3000/api/chat/completions` + your Open WebUI API key\n- **Cloud OpenAI-compatible**: paste your provider URL, model, and API key.",
+        "height": 220,
+        "width": 480,
+        "color": 5
+      },
+      "id": "sticky-bridge-02",
+      "name": "Endpoint Switch Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual-03",
+      "name": "Run Manually (Test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        140,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "openforge-local-ai",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "trigger-webhook-03",
+      "name": "Incoming AI Request (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        140,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-url-03",
+              "name": "ai_api_url",
+              "value": "http://127.0.0.1:11434/v1/chat/completions",
+              "type": "string"
+            },
+            {
+              "id": "cfg-model-03",
+              "name": "ai_model",
+              "value": "qwen2.5:3b",
+              "type": "string"
+            },
+            {
+              "id": "cfg-key-03",
+              "name": "ai_api_key",
+              "value": "ollama",
+              "type": "string"
+            },
+            {
+              "id": "cfg-system-03",
+              "name": "system_prompt",
+              "value": "You are a concise, helpful local AI assistant. Answer clearly in plain Markdown using the provided context when available.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "cfg-ai-03",
+      "name": "0. AI & Output Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json || {};\nconst body = item.body && typeof item.body === 'object' ? item.body : item;\nconst question = String(body.question || 'Give me 3 practical ways to pair Ollama with Open WebUI for zero-cost local AI.').trim();\nconst context = String(body.context || '').trim();\nconst userMessage = context\n  ? `Context:\\n${context}\\n\\nQuestion:\\n${question}`\n  : question;\n\nreturn [{\n  json: {\n    ai_api_url: item.ai_api_url,\n    ai_model: item.ai_model,\n    ai_api_key: item.ai_api_key,\n    system_prompt: item.system_prompt,\n    question,\n    user_message: userMessage,\n    started_at: Date.now()\n  }\n}];"
+      },
+      "id": "code-prep-03",
+      "name": "Normalize Prompt & Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.ai_api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($json.ai_api_key || 'ollama') }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $json.ai_model, stream: false, messages: [ { role: 'system', content: $json.system_prompt }, { role: 'user', content: $json.user_message } ] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "http-llm-03",
+      "name": "Query Open WebUI / Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-answer-03",
+              "name": "answer",
+              "value": "={{ $json.choices?.[0]?.message?.content || $json.message?.content || 'No response from local model' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-model-03",
+              "name": "model_used",
+              "value": "={{ $json.model || $('Normalize Prompt & Context').first().json.ai_model }}",
+              "type": "string"
+            },
+            {
+              "id": "out-question-03",
+              "name": "question",
+              "value": "={{ $('Normalize Prompt & Context').first().json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "out-latency-03",
+              "name": "latency_ms",
+              "value": "={{ Date.now() - $('Normalize Prompt & Context').first().json.started_at }}",
+              "type": "number"
+            },
+            {
+              "id": "out-time-03",
+              "name": "created_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-response-03",
+      "name": "Format Bridge Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "respond-webhook-03",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/PASTE_WEBHOOK_ID/PASTE_TOKEN",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: ('**Local AI Bridge Reply (' + $json.model_used + ')**\\n> ' + $json.question + '\\n\\n' + $json.answer).slice(0, 1950) }) }}",
+        "options": {}
+      },
+      "id": "push-discord-03",
+      "name": "Optional: Log to Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        560
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Run Manually (Test)": {
+      "main": [
+        [
+          {
+            "node": "0. AI & Output Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming AI Request (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "0. AI & Output Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "0. AI & Output Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize Prompt & Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Prompt & Context": {
+      "main": [
+        [
+          {
+            "node": "Query Open WebUI / Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Open WebUI / Ollama": {
+      "main": [
+        [
+          {
+            "node": "Format Bridge Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Bridge Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Optional: Log to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
