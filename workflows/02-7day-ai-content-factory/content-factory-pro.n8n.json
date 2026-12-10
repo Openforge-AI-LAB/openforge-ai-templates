@@ -1,0 +1,746 @@
+{
+  "name": "7-Day AI Content Factory Pro (1 Source -> 5 Platforms | Local + Cloud)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 7-Day AI Content Factory Pro (v1.0)\n\n**1 Source (Blog URL or Raw Transcript) → 5 Platform Assets + 7-Day Notion Calendar**\n\n### Quick Setup (Edit ONLY Node `0. AI & Output Config`):\n- **Free Local Mode (Default)**: `api_url = http://127.0.0.1:11434/v1/chat/completions`, `api_key = ollama`, `model = qwen2.5:3b`\n- **OpenAI**: `api_url = https://api.openai.com/v1/chat/completions`, `model = gpt-4o-mini`\n- **Google Gemini**: `api_url = https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, `model = gemini-2.5-flash`\n- **DeepSeek**: `api_url = https://api.deepseek.com/v1/chat/completions`, `model = deepseek-chat`\n\n### n8n Cloud Users:\nSet `save_to_disk = false` in Node 0. The Web Form will automatically download your `.md` Content Pack directly in the browser!\n\n*Free Open-Source Template by **OpenForge AI** (`openforge-ai-templates` on GitHub)*",
+        "height": 300,
+        "width": 660,
+        "color": 4
+      },
+      "id": "cf-sticky-01",
+      "name": "Setup & Cloud/Local Switch Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "7-Day AI Content Factory",
+        "formDescription": "Paste ANY article/blog URL OR paste raw text/YouTube transcript below. In ~30 seconds, your browser will download a ready-to-publish 7-day multi-platform Content Pack!",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Source URL (Blog / Article / Newsletter)",
+              "fieldType": "text",
+              "placeholder": "https://www.theverge.com/... (leave blank if pasting raw text below)",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "OR Paste Raw Text / YouTube Transcript",
+              "fieldType": "textarea",
+              "placeholder": "Optional: paste a YouTube transcript, podcast notes, or paywalled article text here...",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Target Audience / Niche",
+              "fieldType": "text",
+              "placeholder": "e.g. Indie hackers, solo creators, small business owners",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Creator Tone",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Sharp & Practical"
+                  },
+                  {
+                    "option": "Storytelling & Personal"
+                  },
+                  {
+                    "option": "Bold & Contrarian"
+                  },
+                  {
+                    "option": "Beginner-Friendly Tutorial"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Output Language",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "English"
+                  },
+                  {
+                    "option": "Spanish"
+                  },
+                  {
+                    "option": "Chinese"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cf-form-trigger",
+      "name": "Start: Content Input Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        140,
+        420
+      ],
+      "webhookId": "content-factory-pro-input"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf-api-url",
+              "name": "api_url",
+              "value": "http://127.0.0.1:11434/v1/chat/completions",
+              "type": "string"
+            },
+            {
+              "id": "cf-api-key",
+              "name": "api_key",
+              "value": "ollama",
+              "type": "string"
+            },
+            {
+              "id": "cf-model",
+              "name": "model",
+              "value": "qwen2.5:3b",
+              "type": "string"
+            },
+            {
+              "id": "cf-save-disk",
+              "name": "save_to_disk",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cf-outdir",
+              "name": "output_dir",
+              "value": "./output",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cf-config",
+      "name": "0. AI & Output Config (Edit Only Here)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const form = $('Start: Content Input Form').first().json;\nconst sourceUrl = String(form['Source URL (Blog / Article / Newsletter)'] || '').trim();\nconst rawText = String(form['OR Paste Raw Text / YouTube Transcript'] || '').trim();\nconst audience = String(form['Target Audience / Niche'] || 'Creators & builders').trim();\nconst tone = String(form['Creator Tone'] || 'Sharp & Practical').trim();\nconst language = String(form['Output Language'] || 'English').trim();\n\nconst hasRaw = rawText.length >= 80;\nconst hasUrl = /^https?:\\/\\//i.test(sourceUrl);\nif (!hasRaw && !hasUrl) {\n  throw new Error('Please provide either a valid http(s) Source URL or at least 80 characters of Raw Text / Transcript.');\n}\n\nreturn [{\n  json: {\n    source_url: sourceUrl,\n    raw_text: rawText,\n    need_fetch: !hasRaw && hasUrl,\n    audience,\n    tone,\n    language\n  }\n}];"
+      },
+      "id": "cf-prep",
+      "name": "1. Validate & Route Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-fetch",
+              "leftValue": "={{ $json.need_fetch }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cf-if-fetch",
+      "name": "Need Web Fetch?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        840,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.source_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "cf-fetch-web",
+      "name": "2. Fetch Source Webpage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const meta = $('1. Validate & Route Input').first().json;\nconst incoming = $input.first().json || {};\n\nfunction decodeEntities(str) {\n  return str\n    .replace(/&nbsp;/gi, ' ')\n    .replace(/&amp;/gi, '&')\n    .replace(/&lt;/gi, '<')\n    .replace(/&gt;/gi, '>')\n    .replace(/&quot;/gi, '\"')\n    .replace(/&#39;|&apos;/gi, \"'\")\n    .replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(Number(n)));\n}\n\nlet pageTitle = '';\nlet cleanText = '';\n\nif (!meta.need_fetch) {\n  cleanText = meta.raw_text.replace(/\\s+/g, ' ').trim();\n  pageTitle = cleanText.slice(0, 80);\n} else {\n  const html = (!incoming.error && typeof incoming.data === 'string') ? incoming.data : '';\n  const tMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);\n  if (tMatch) pageTitle = decodeEntities(tMatch[1]).replace(/\\s+/g, ' ').trim();\n\n  let cleaned = html\n    .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n    .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n    .replace(/<noscript[\\s\\S]*?<\\/noscript>/gi, ' ')\n    .replace(/<svg[\\s\\S]*?<\\/svg>/gi, ' ')\n    .replace(/<(nav|footer|header|aside)[\\s\\S]*?<\\/\\1>/gi, ' ');\n\n  const mainMatch = cleaned.match(/<article[\\s\\S]*?<\\/article>/i) || cleaned.match(/<main[\\s\\S]*?<\\/main>/i);\n  if (mainMatch) cleaned = mainMatch[0];\n\n  const paragraphs = [];\n  const pRegex = /<p[^>]*>([\\s\\S]*?)<\\/p>/gi;\n  let m;\n  while ((m = pRegex.exec(cleaned)) !== null) {\n    const t = decodeEntities(m[1].replace(/<[^>]+>/g, ' ')).replace(/\\s+/g, ' ').trim();\n    if (t.length >= 35) paragraphs.push(t);\n    if (paragraphs.join(' ').length > 3600) break;\n  }\n  cleanText = paragraphs.join('\\n');\n  if (cleanText.length < 200) {\n    cleanText = decodeEntities(cleaned.replace(/<[^>]+>/g, ' ')).replace(/\\s+/g, ' ').trim();\n  }\n}\n\nif (cleanText.length < 60) {\n  throw new Error('Could not extract enough text from that URL (the site may block automated fetches). Please copy-paste the article/transcript into the Raw Text box instead.');\n}\n\nconst trimmedText = cleanText.slice(0, 3200);\nconst dnaPrompt = `Read the source text below and distill its core Content DNA for a creator.\n\nTarget Audience: ${meta.audience}\nTone: ${meta.tone}\nOutput Language: ${meta.language}\n\nReturn a valid JSON object with EXACTLY these keys:\n- \"topic_slug\": short lowercase kebab-case slug in English (3-5 words max, e.g. \"ai-workflow-automation\")\n- \"source_title\": clear title of the source material\n- \"core_thesis\": 1-2 sentence main takeaway\n- \"key_insights\": array of 4 sharp, specific insights grounded ONLY in the source\n- \"concrete_examples\": array of 3 specific facts, tools, numbers, or examples mentioned in the source\n- \"contrarian_hook\": 1 bold, scroll-stopping angle or counter-intuitive insight\n- \"audience_pain_point\": the main frustration this solves for the target audience\n\nSource Title Hint: ${pageTitle}\nSource Text:\n${trimmedText}`;\n\nreturn [{\n  json: {\n    ...meta,\n    page_title: pageTitle || 'Untitled Source',\n    extracted_chars: trimmedText.length,\n    dna_prompt: dnaPrompt\n  }\n}];"
+      },
+      "id": "cf-clean-text",
+      "name": "3. Clean Source & Build DNA Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('0. AI & Output Config (Edit Only Here)').first().json.api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('0. AI & Output Config (Edit Only Here)').first().json.api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('0. AI & Output Config (Edit Only Here)').first().json.model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: 'You are an expert content strategist. Always output strict, valid JSON grounded only in the source text.' }, { role: 'user', content: $json.dna_prompt } ] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "cf-ai-dna",
+      "name": "4. AI Step 1 — Extract Content DNA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const meta = $('3. Clean Source & Build DNA Prompt').first().json;\nconst rawResp = $input.first().json;\nlet content = rawResp?.choices?.[0]?.message?.content || '{}';\ncontent = content.replace(/^```json\\s*/i, '').replace(/```\\s*$/, '').trim();\n\nlet dna;\ntry {\n  dna = JSON.parse(content);\n} catch (e) {\n  dna = {\n    topic_slug: 'content-pack',\n    source_title: meta.page_title,\n    core_thesis: content.slice(0, 300),\n    key_insights: [],\n    concrete_examples: [],\n    contrarian_hook: '',\n    audience_pain_point: ''\n  };\n}\n\nconst slug = String(dna.topic_slug || 'content-pack')\n  .toLowerCase()\n  .replace(/[^a-z0-9-]+/g, '-')\n  .replace(/^-+|-+$/g, '')\n  .slice(0, 40) || 'content-pack';\n\nconst dnaSummary = JSON.stringify(dna, null, 2);\nconst langRule = `Write STRICTLY in ${meta.language}. Match Tone: ${meta.tone}. Target Audience: ${meta.audience}. Avoid generic AI filler words like \"game-changer\", \"delve\", or \"in today's fast-paced world\".`;\n\nconst promptX = `${langRule}\n\nUsing ONLY the Content DNA below, create:\n1. **5 Viral Hooks** (numbered 1-5, short and scroll-stopping).\n2. **A 6-Post X (Twitter) Thread** (labeled Tweet 1/6 through 6/6; each tweet concise under 260 characters, punchy line breaks, concrete facts, NO cringe hashtags; Tweet 6 ends with a clean takeaway + bookmark CTA).\n3. **1 Standalone Contrarian Short Post** (for Day 4).\n\nContent DNA:\n${dnaSummary}`;\n\nconst promptLinkedIn = `${langRule}\n\nUsing ONLY the Content DNA below, create:\n1. **1 High-Authority LinkedIn Post** (strong first 2 lines before \"see more\", scannable bullet points, concrete examples, ends with 1 genuine question to spark comments).\n2. **1 Newsletter / Deep-Dive Article Section** (350-500 words: catchy subject line, hook, 3 structured takeaways, and an actionable checklist readers can apply today).\n\nContent DNA:\n${dnaSummary}`;\n\nconst promptVideo = `${langRule}\n\nUsing ONLY the Content DNA below, create:\n1. **3 Clickable Titles + Thumbnail Text** (short 2-4 word thumbnail text).\n2. **1 Complete 60-Second Faceless Short-Form Video Script** (for YouTube Shorts / Reels / Bilibili) formatted with timestamps:\n   - [0:00-0:03 HOOK] (Visual cue + exact spoken line)\n   - [0:03-0:15 PROBLEM] (Visual cue + exact spoken line)\n   - [0:15-0:48 3-STEP BREAKDOWN] (Screen/B-roll visual cues + concise voiceover)\n   - [0:48-0:60 CTA] (Clean closing line)\n3. **1 5-Slide Carousel Outline** (Slide 1 Cover Hook → Slides 2-4 Core Points → Slide 5 Summary & Save CTA).\n\nContent DNA:\n${dnaSummary}`;\n\nreturn [{\n  json: {\n    ...meta,\n    slug,\n    dna,\n    prompt_x: promptX,\n    prompt_linkedin: promptLinkedIn,\n    prompt_video: promptVideo\n  }\n}];"
+      },
+      "id": "cf-build-prompts",
+      "name": "5. Build Platform-Native Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('0. AI & Output Config (Edit Only Here)').first().json.api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('0. AI & Output Config (Edit Only Here)').first().json.api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('0. AI & Output Config (Edit Only Here)').first().json.model, temperature: 0.6, messages: [ { role: 'system', content: 'You are a top X/Twitter ghostwriter. Write crisp, high-signal, human-sounding posts.' }, { role: 'user', content: $json.prompt_x } ] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "cf-ai-x",
+      "name": "6. AI Step 2 — Viral Hooks & X Thread",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2020,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('0. AI & Output Config (Edit Only Here)').first().json.api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('0. AI & Output Config (Edit Only Here)').first().json.api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('0. AI & Output Config (Edit Only Here)').first().json.model, temperature: 0.5, messages: [ { role: 'system', content: 'You are a senior LinkedIn & Newsletter editor. Write scannable, practical, zero-fluff content.' }, { role: 'user', content: $('5. Build Platform-Native Prompts').first().json.prompt_linkedin } ] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "cf-ai-li",
+      "name": "7. AI Step 3 — LinkedIn & Newsletter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2260,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('0. AI & Output Config (Edit Only Here)').first().json.api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('0. AI & Output Config (Edit Only Here)').first().json.api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('0. AI & Output Config (Edit Only Here)').first().json.model, temperature: 0.6, messages: [ { role: 'system', content: 'You are a viral faceless short-form video scriptwriter. Focus on strong visual cues and tight pacing.' }, { role: 'user', content: $('5. Build Platform-Native Prompts').first().json.prompt_video } ] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "cf-ai-vid",
+      "name": "8. AI Step 4 — 60s Video & Carousel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2500,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cfg = $('0. AI & Output Config (Edit Only Here)').first().json;\nconst ctx = $('5. Build Platform-Native Prompts').first().json;\nconst xOut = $('6. AI Step 2 — Viral Hooks & X Thread').first().json?.choices?.[0]?.message?.content || '';\nconst liOut = $('7. AI Step 3 — LinkedIn & Newsletter').first().json?.choices?.[0]?.message?.content || '';\nconst vidOut = $input.first().json?.choices?.[0]?.message?.content || '';\n\nconst now = new Date();\nconst dateStr = now.toISOString().slice(0, 10);\nconst hhmm = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');\nconst slug = ctx.slug;\nconst dna = ctx.dna || {};\n\nconst insightsMd = (dna.key_insights || []).map((x, i) => `${i + 1}. ${x}`).join('\\n');\nconst examplesMd = (dna.concrete_examples || []).map(x => `- ${x}`).join('\\n');\n\nconst packMarkdown = [\n  `# 7-Day Multi-Platform Content Pack — ${dna.source_title || ctx.page_title}`,\n  ``,\n  `- **Generated**: ${dateStr} | **Audience**: ${ctx.audience} | **Tone**: ${ctx.tone} | **Language**: ${ctx.language}`,\n  `- **Model**: ${cfg.model}`,\n  ctx.source_url ? `- **Source URL**: ${ctx.source_url}` : `- **Source**: Raw Pasted Text / Transcript`,\n  ``,\n  `---`,\n  `## Core Content DNA (Source-Grounded Cheat Sheet)`,\n  `**Core Thesis**: ${dna.core_thesis || ''}`,\n  ``,\n  `**Contrarian Hook**: ${dna.contrarian_hook || ''}`,\n  ``,\n  `**Key Insights**:`,\n  insightsMd,\n  ``,\n  `**Concrete Facts & Examples**:`,\n  examplesMd,\n  ``,\n  `---`,\n  `## Asset 1: Viral Hooks & X (Twitter) Thread (Day 1 & Day 4)`,\n  xOut,\n  ``,\n  `---`,\n  `## Asset 2: LinkedIn Authority Post & Newsletter (Day 2 & Day 6)`,\n  liOut,\n  ``,\n  `---`,\n  `## Asset 3: 60s Faceless Video Script & 5-Slide Carousel (Day 3 & Day 5)`,\n  vidOut\n].join('\\n');\n\nconst esc = (v) => `\"${String(v ?? '').replace(/\"/g, '\"\"').replace(/\\r?\\n/g, ' \\n ')}\"`;\nconst csvHeader = ['Schedule Day', 'Platform', 'Status', 'Topic', 'Hook / Focus', 'Draft Content', 'Source URL'].join(',');\nconst rows = [\n  ['Day 1', 'X (Twitter) Thread', 'Draft', dna.source_title || slug, dna.contrarian_hook || 'Thread', xOut, ctx.source_url],\n  ['Day 2', 'LinkedIn Post', 'Draft', dna.source_title || slug, dna.core_thesis || 'Authority Post', liOut, ctx.source_url],\n  ['Day 3', 'YouTube Shorts / Reels / Bilibili', 'Draft', dna.source_title || slug, '60s Faceless Script', vidOut, ctx.source_url],\n  ['Day 4', 'X Standalone Hot Take', 'Draft', dna.source_title || slug, dna.contrarian_hook || 'Hot Take', xOut.slice(-700), ctx.source_url],\n  ['Day 5', 'Instagram Carousel / Xiaohongshu', 'Draft', dna.source_title || slug, '5-Slide Carousel Outline', vidOut.slice(-900), ctx.source_url],\n  ['Day 6', 'Email Newsletter / WeChat Article', 'Draft', dna.source_title || slug, dna.core_thesis || 'Deep Dive', liOut, ctx.source_url],\n  ['Day 7', 'Recap & Lead Magnet CTA', 'Draft', dna.source_title || slug, 'Link to Gumroad / Free Resource', `Core Takeaway: ${dna.core_thesis || ''}\\n\\nKey Insights:\\n${insightsMd}`, ctx.source_url]\n].map(r => r.map(esc).join(','));\n\nconst calendarCsv = [csvHeader, ...rows].join('\\n');\n\nreturn [{\n  json: {\n    pack_filename: `content-pack-${dateStr}-${hhmm}_${slug}.md`,\n    csv_filename: `notion-calendar-${dateStr}-${hhmm}_${slug}.csv`,\n    save_to_disk: Boolean(cfg.save_to_disk),\n    output_dir: cfg.output_dir,\n    pack_markdown: packMarkdown,\n    calendar_csv: calendarCsv\n  }\n}];"
+      },
+      "id": "cf-assemble",
+      "name": "9. Assemble 7-Day Pack & Notion CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2740,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "pack_markdown",
+        "binaryPropertyName": "data",
+        "options": {
+          "encoding": "utf8",
+          "fileName": "={{ $json.pack_filename }}"
+        }
+      },
+      "id": "cf-conv-md",
+      "name": "Convert Pack (.md)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2980,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "returnBinary",
+        "completionTitle": "Your 7-Day Content Pack is Ready!",
+        "completionMessage": "Your multi-platform Markdown Content Pack (X Thread + LinkedIn + Newsletter + 60s Video Script + Carousel) has been downloaded automatically.",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "cf-form-end",
+      "name": "Download Pack in Browser",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-save-md",
+              "leftValue": "={{ $('9. Assemble 7-Day Pack & Notion CSV').first().json.save_to_disk }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cf-if-disk-md",
+      "name": "Save Local Copy?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3220,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('9. Assemble 7-Day Pack & Notion CSV').first().json.output_dir + '/' + $('9. Assemble 7-Day Pack & Notion CSV').first().json.pack_filename }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "cf-save-md",
+      "name": "Save Pack (.md) to Disk",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        3460,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-save-csv",
+              "leftValue": "={{ $json.save_to_disk }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cf-if-disk-csv",
+      "name": "Save Notion CSV?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2980,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "calendar_csv",
+        "binaryPropertyName": "data",
+        "options": {
+          "addBOM": true,
+          "encoding": "utf8",
+          "fileName": "={{ $json.csv_filename }}"
+        }
+      },
+      "id": "cf-conv-csv",
+      "name": "Convert Notion Calendar (.csv)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3220,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('9. Assemble 7-Day Pack & Notion CSV').first().json.output_dir + '/' + $('9. Assemble 7-Day Pack & Notion CSV').first().json.csv_filename }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "cf-save-csv",
+      "name": "Save Notion Calendar (.csv)",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        3460,
+        540
+      ]
+    }
+  ],
+  "connections": {
+    "Start: Content Input Form": {
+      "main": [
+        [
+          {
+            "node": "0. AI & Output Config (Edit Only Here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "0. AI & Output Config (Edit Only Here)": {
+      "main": [
+        [
+          {
+            "node": "1. Validate & Route Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Validate & Route Input": {
+      "main": [
+        [
+          {
+            "node": "Need Web Fetch?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need Web Fetch?": {
+      "main": [
+        [
+          {
+            "node": "2. Fetch Source Webpage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3. Clean Source & Build DNA Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Fetch Source Webpage": {
+      "main": [
+        [
+          {
+            "node": "3. Clean Source & Build DNA Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Clean Source & Build DNA Prompt": {
+      "main": [
+        [
+          {
+            "node": "4. AI Step 1 — Extract Content DNA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. AI Step 1 — Extract Content DNA": {
+      "main": [
+        [
+          {
+            "node": "5. Build Platform-Native Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Build Platform-Native Prompts": {
+      "main": [
+        [
+          {
+            "node": "6. AI Step 2 — Viral Hooks & X Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. AI Step 2 — Viral Hooks & X Thread": {
+      "main": [
+        [
+          {
+            "node": "7. AI Step 3 — LinkedIn & Newsletter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. AI Step 3 — LinkedIn & Newsletter": {
+      "main": [
+        [
+          {
+            "node": "8. AI Step 4 — 60s Video & Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. AI Step 4 — 60s Video & Carousel": {
+      "main": [
+        [
+          {
+            "node": "9. Assemble 7-Day Pack & Notion CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Assemble 7-Day Pack & Notion CSV": {
+      "main": [
+        [
+          {
+            "node": "Convert Pack (.md)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Notion CSV?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Pack (.md)": {
+      "main": [
+        [
+          {
+            "node": "Download Pack in Browser",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Local Copy?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Local Copy?": {
+      "main": [
+        [
+          {
+            "node": "Save Pack (.md) to Disk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Save Notion CSV?": {
+      "main": [
+        [
+          {
+            "node": "Convert Notion Calendar (.csv)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Convert Notion Calendar (.csv)": {
+      "main": [
+        [
+          {
+            "node": "Save Notion Calendar (.csv)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

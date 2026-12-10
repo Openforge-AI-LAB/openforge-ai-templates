@@ -1,0 +1,342 @@
+{
+  "name": "Local AI Daily Tech Digest v2 (Markdown + Phone Push)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Zero-Cost Local AI Daily Tech Digest (Ollama)\n\n**What this workflow does:**\n1. Fetches Top 5 trending stories from Hacker News official RSS (`news.ycombinator.com/rss`).\n2. Summarizes them privately via **Ollama (`qwen2.5:3b`)** — 100% free, zero API cost.\n3. Exports a clean Markdown briefing (optional local save or Webhook/Discord/Slack push).\n\n*Part of OpenForge AI Free Templates — search `openforge-ai-templates` on GitHub*",
+        "height": 240,
+        "width": 540,
+        "color": 4
+      },
+      "id": "sticky-guide-01",
+      "name": "Quick Start Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Optional Push Notifications\n\nThe push nodes are disabled by default so your first test runs 100% green.\n- Replace the placeholder webhook URL with your Discord, Slack, Feishu, or Bark endpoint.\n- Select the node and press `D` to enable.",
+        "height": 230,
+        "width": 460,
+        "color": 5
+      },
+      "id": "sticky-push-02",
+      "name": "Phone Push Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        540
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual-01",
+      "name": "Run Manually (Test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "trigger-schedule-01",
+      "name": "Daily Schedule (Every 24h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://news.ycombinator.com/rss"
+      },
+      "id": "rss-read-01",
+      "name": "Fetch Tech News (RSS)",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "id": "limit-items-01",
+      "name": "Keep Top 5 Items",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        660,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst list = items.map((item, idx) => {\n  const d = item.json;\n  const title = d.title || 'Untitled';\n  const link = d.link || '';\n  const date = d.pubDate || d.isoDate || '';\n  const snippet = (d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').slice(0, 240);\n  return `${idx + 1}. Title: ${title}\\n   Link: ${link}\\n   Date: ${date}\\n   Snippet: ${snippet}`;\n}).join('\\n\\n');\n\nconst prompt = `You are a sharp tech analyst. Summarize the following 5 trending stories into a clean Markdown Daily Digest.\\n\\nRequirements:\\n1. Start with a short title including today's date.\\n2. For each item, write: **Headline**, a 1-sentence plain-English takeaway, and the original link.\\n3. End with a section called \"Content / Side-Project Angle\" suggesting 1 practical video or tool idea inspired by today's news.\\n\\nStories:\\n${list}`;\n\nreturn [{\n  json: {\n    item_count: items.length,\n    generated_at: new Date().toISOString(),\n    prompt,\n    raw_items_preview: list\n  }\n}];"
+      },
+      "id": "code-format-01",
+      "name": "Build AI Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:3b', stream: false, messages: [ { role: 'system', content: 'You output concise, well-formatted Markdown briefings.' }, { role: 'user', content: $json.prompt } ] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "http-ollama-01",
+      "name": "Local AI Summarize (Ollama)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-digest",
+              "name": "digest_markdown",
+              "value": "={{ $json.message?.content || 'No response from Ollama' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-model",
+              "name": "model_used",
+              "value": "={{ $json.model || 'qwen2.5:3b' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-time",
+              "name": "created_at",
+              "value": "={{ $json.created_at || $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-output-01",
+      "name": "Clean Digest Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1360,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "digest_markdown",
+        "binaryPropertyName": "data",
+        "options": {
+          "encoding": "utf8",
+          "fileName": "={{ 'digest-' + $now.format('yyyy-MM-dd') + '.md' }}"
+        }
+      },
+      "id": "convert-md-01",
+      "name": "Convert to Markdown File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1620,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ './output/digest-' + $now.format('yyyy-MM-dd') + '.md' }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "write-disk-01",
+      "name": "Save Markdown to Disk",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1860,
+        240
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.feishu.cn/open-apis/bot/v2/hook/PASTE_YOUR_HOOK_ID_HERE",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ msg_type: 'text', content: { text: '📰 Local AI Daily Tech Digest (' + $now.format('yyyy-MM-dd') + ')\\n\\n' + $json.digest_markdown } }) }}",
+        "options": {}
+      },
+      "id": "push-feishu-01",
+      "name": "Push to Feishu Bot (Webhook)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1620,
+        420
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.day.app/PASTE_YOUR_BARK_KEY",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: '📰 AI Daily Tech Digest', body: $json.digest_markdown.slice(0, 1200), group: 'n8n-digest' }) }}",
+        "options": {}
+      },
+      "id": "push-bark-01",
+      "name": "Push to Bark (iPhone)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1860,
+        420
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Run Manually (Test)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Tech News (RSS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Schedule (Every 24h)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Tech News (RSS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Tech News (RSS)": {
+      "main": [
+        [
+          {
+            "node": "Keep Top 5 Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Top 5 Items": {
+      "main": [
+        [
+          {
+            "node": "Build AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "Local AI Summarize (Ollama)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Local AI Summarize (Ollama)": {
+      "main": [
+        [
+          {
+            "node": "Clean Digest Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Digest Output": {
+      "main": [
+        [
+          {
+            "node": "Convert to Markdown File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Push to Feishu Bot (Webhook)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Push to Bark (iPhone)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to Markdown File": {
+      "main": [
+        [
+          {
+            "node": "Save Markdown to Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
