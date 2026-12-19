@@ -29,6 +29,7 @@ Import any `.n8n.json` file directly into **n8n** (`Workflows → Import from Fi
 | **EP 03** | **3 Free Local AI Tools That Replace \$99/mo Subscriptions** | [Open WebUI](https://github.com/open-webui/open-webui) · [Browser-Use](https://github.com/browser-use/browser-use) · [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) | [View EP 03 Stack](./episodes/ep03-local-ai-stack.md) |
 | **EP 05** | **Stop Letting AI Draw Boring Diagrams (Try Anatomy)** | [Anatomy](https://github.com/wheresryan22/anatomy) | [View EP 05 Guide](./episodes/ep05-anatomy-interactive-diagrams.md) |
 | **EP 06** | **Stop Shipping Purple AI Slop (Try Impeccable)** | [Impeccable](https://github.com/pbakaus/impeccable) | [View EP 06 Guide](./episodes/ep06-impeccable-ai-slop-detector.md) |
+| **EP 07** | **Ditch 953MB Headless Blender (Try Sculta)** | [Sculta](https://github.com/wrong-nebula/sculta) | [View EP 07 Guide](./episodes/ep07-sculta-rust-wasm-3d.md) |
 
 ---
 
