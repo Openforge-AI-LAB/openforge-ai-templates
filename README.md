@@ -27,6 +27,8 @@ Import any `.n8n.json` file directly into **n8n** (`Workflows → Import from Fi
 | **EP 01** | **3 Free Open-Source Tools That Replace \$100/mo SaaS** | [n8n](https://github.com/n8n-io/n8n) · [Ollama](https://github.com/ollama/ollama) · [Stirling-PDF](https://github.com/Stirling-Tools/Stirling-PDF) | [View EP 01 Stack](./episodes/ep01-replace-100-saas.md) |
 | **EP 02** | **5 Free Open-Source Apps That Replace \$120/mo Subscriptions** | [AppFlowy](https://github.com/AppFlowy-IO/AppFlowy) · [Excalidraw](https://github.com/excalidraw/excalidraw) · [Penpot](https://github.com/penpot/penpot) · [Plane](https://github.com/makeplane/plane) · [Immich](https://github.com/immich-app/immich) | [View EP 02 Stack](./episodes/ep02-replace-120-workspace.md) |
 | **EP 03** | **3 Free Local AI Tools That Replace \$99/mo Subscriptions** | [Open WebUI](https://github.com/open-webui/open-webui) · [Browser-Use](https://github.com/browser-use/browser-use) · [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) | [View EP 03 Stack](./episodes/ep03-local-ai-stack.md) |
+| **EP 05** | **Stop Letting AI Draw Boring Diagrams (Try Anatomy)** | [Anatomy](https://github.com/wheresryan22/anatomy) | [View EP 05 Guide](./episodes/ep05-anatomy-interactive-diagrams.md) |
+| **EP 06** | **Stop Shipping Purple AI Slop (Try Impeccable)** | [Impeccable](https://github.com/pbakaus/impeccable) | [View EP 06 Guide](./episodes/ep06-impeccable-ai-slop-detector.md) |
 
 ---
 
