@@ -30,6 +30,7 @@ Import any `.n8n.json` file directly into **n8n** (`Workflows → Import from Fi
 | **EP 05** | **Stop Letting AI Draw Boring Diagrams (Try Anatomy)** | [Anatomy](https://github.com/wheresryan22/anatomy) | [View EP 05 Guide](./episodes/ep05-anatomy-interactive-diagrams.md) |
 | **EP 06** | **Stop Shipping Purple AI Slop (Try Impeccable)** | [Impeccable](https://github.com/pbakaus/impeccable) | [View EP 06 Guide](./episodes/ep06-impeccable-ai-slop-detector.md) |
 | **EP 07** | **Ditch 953MB Headless Blender (Try Sculta)** | [Sculta](https://github.com/wrong-nebula/sculta) | [View EP 07 Guide](./episodes/ep07-sculta-rust-wasm-3d.md) |
+| **EP 08** | **85K-Star Rust Photoshop Clone: Read This One Stat First** | [PhotoCraft](https://github.com/storytold/photocraft) | [View EP 08 Guide](./episodes/ep08-photocraft-rust-photoshop.md) |
 
 ---
 
